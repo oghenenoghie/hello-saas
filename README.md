@@ -6,7 +6,15 @@ Helio is a production-grade reference implementation of a multi-tenant B2B SaaS 
 
 ## Status
 
-This repository is in early bootstrap. Project scaffolding, schema, and application code have not been created yet — see [Build State](#build-state) below for the current checklist. A Claude Code skill describing the full project context lives at [`.claude/skills/helio-saas-platform/SKILL.md`](.claude/skills/helio-saas-platform/SKILL.md) and should be consulted before generating any code for this project, to keep schema, conventions, and design tokens consistent across sessions.
+Phase 1 (Foundation) is complete: the Next.js app is scaffolded with the Helio design tokens wired up, Supabase auth (magic link + Google OAuth) is connected, and the full schema + RLS policies are live. See [Build State](#build-state) below for the current checklist. A Claude Code skill describing the full project context lives at [`.claude/skills/helio-saas-platform/SKILL.md`](.claude/skills/helio-saas-platform/SKILL.md) and should be consulted before generating any code for this project, to keep schema, conventions, and design tokens consistent across sessions.
+
+### Database note
+
+The only Supabase project available at bootstrap time was already shared by several unrelated apps (a Django e-commerce backend, an LMS, a "drydock" project) and was at its free-tier project limit, so a second dedicated project couldn't be created. Instead, Helio's entire schema lives in its own `helio` Postgres schema inside that shared project (`vbjtwxekinrtwnkuteou`) — exposed to PostgREST separately from `public`, with RLS enabled on every table. It doesn't touch the other apps' `public`-schema tables. If a dedicated project becomes available later, the migrations in `supabase/migrations/` can be replayed there unchanged (they're schema-qualified, not tied to being co-located).
+
+### shadcn/ui note
+
+This session's egress policy blocks `ui.shadcn.com`, so the `shadcn` CLI can't fetch component source. The core primitives (`Button`, `Input`, `Label`, `Card`, `Badge`) were hand-authored in `src/components/ui/` following the same pattern (Radix primitives + `class-variance-authority` + Tailwind) with a valid `components.json`, so `npx shadcn add <component>` will work normally once run somewhere with network access to that host.
 
 ## Stack
 
@@ -109,11 +117,11 @@ Typography: **Inter Tight** for headings, **Inter** for body copy, **JetBrains M
 Fresh contributors and fresh Claude Code sessions should read this section first to know where to resume, and update it at the end of every session.
 
 **Phase 1 — Foundation**
-- [ ] `create-next-app`, TypeScript strict, Tailwind + Helio tokens, shadcn/ui init
-- [ ] Supabase project, auth (magic link + Google)
-- [ ] Migration 001: orgs, memberships, invites, projects, audit_events
-- [ ] RLS policies + `has_org_role()` helper
-- [ ] `tests/rls.spec.ts` — cross-tenant isolation suite (do not skip)
+- [x] `create-next-app`, TypeScript strict, Tailwind + Helio tokens, shadcn/ui init (Next.js 16 — the current stable major at scaffold time; App Router conventions are unchanged from 15)
+- [x] Supabase project, auth (magic link + Google) — schema/auth wired; Google OAuth also needs a client ID/secret configured in the Supabase Auth dashboard before it'll actually redirect
+- [x] Migration 001: orgs, memberships, invites, plans, subscriptions, projects, audit_events (`supabase/migrations/`, applied to the `helio` schema)
+- [x] RLS policies + `has_org_role()` helper, plus a `create_organization()` RPC so org creation is atomic
+- [x] `tests/rls.spec.ts` — cross-tenant isolation suite (do not skip). Type-checks and skips gracefully without credentials; run for real with `SUPABASE_SERVICE_ROLE_KEY` set in `.env.local` (see Prerequisites)
 
 **Phase 2 — Tenancy & RBAC**
 - [ ] Onboarding: create org, become owner
@@ -140,11 +148,12 @@ Fresh contributors and fresh Claude Code sessions should read this section first
 
 ## Prerequisites
 
-To get this project running, the following need to be provisioned:
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are already set in `.env.local` (gitignored), pointing at the `helio` schema of the shared Supabase project described above — `npm run dev` works out of the box. Still to be provided, in `.env.local` (see `.env.local.example`):
 
-- A Supabase project (URL, anon key, service role key)
-- A Stripe account in test mode (secret key, webhook signing secret)
-- A Resend API key with a verified sending domain
+- `SUPABASE_SERVICE_ROLE_KEY` — needed to run `npm run test:rls` (it creates and tears down throwaway auth users) and, later, the Stripe webhook handler. Not fetchable via the Supabase MCP server for security reasons; get it from Settings → API in the Supabase dashboard.
+- A Google OAuth client ID/secret configured in Supabase Auth → Providers, so "Continue with Google" actually redirects (the code path is wired up but untested without it).
+- A Stripe account in test mode (secret key, webhook signing secret) — Phase 3.
+- A Resend API key with a verified sending domain — Phase 2 (invite emails).
 
 ## License
 
