@@ -124,11 +124,15 @@ Fresh contributors and fresh Claude Code sessions should read this section first
 - [x] `tests/rls.spec.ts` — cross-tenant isolation suite (do not skip). Type-checks and skips gracefully without credentials; run for real with `SUPABASE_SERVICE_ROLE_KEY` set in `.env.local` (see Prerequisites)
 
 **Phase 2 — Tenancy & RBAC**
-- [ ] Onboarding: create org, become owner
-- [ ] Org switcher + `[orgSlug]` layout with membership guard
-- [ ] Members page: invite by email (Resend), accept flow, role change, remove
-- [ ] `assertRole()` server guard + UI permission gating
-- [ ] Audit log page with filters
+- [x] Onboarding: create org, become owner (`/onboarding`, slug auto-generated with collision retry, redirects existing members straight to their org)
+- [x] Org switcher + `[orgSlug]` layout with membership guard (guard is just the `organizations` RLS SELECT policy — a non-member gets a 404, not a 403, since the row is invisible to them)
+- [x] Members page: invite by email, accept flow, role change, remove — `invite_member`/`accept_invite`/`update_member_role`/`remove_member` RPCs, each auditing itself in the same transaction. Invites log to the server console when `RESEND_API_KEY` is unset instead of emailing
+- [x] `assertRole()` server guard + UI permission gating — DB (RLS + RPC checks) is still the layer of record; `assertRole()` and the hidden/disabled controls are UX, not the security boundary
+- [x] Audit log page with filters (action, date range via query params)
+
+Two authorization rules the permission matrix implies but doesn't spell out, encoded in the RPCs: granting the `owner` role is treated as an ownership transfer and requires the caller to already be an owner (an admin can't self-promote), and removing an `owner` likewise requires the caller to be an owner (an admin can't orphan the org by removing its owner).
+
+Verified: clean `tsc`/`lint`/`build`, and the dev server correctly 307s `/onboarding` and `/invite/[token]` to `/login` (with `?next=` preserved) when signed out. Full authenticated-flow testing (create org → invite → accept → role change) needs either a real magic-link sign-in or `SUPABASE_SERVICE_ROLE_KEY` — not run live in this session for the same reason `tests/rls.spec.ts` isn't (no service role key available, and deliberately not fabricating `auth.users` rows via raw SQL against a project shared with other live apps).
 
 **Phase 3 — Billing**
 - [ ] Plans + Stripe products/prices, pricing page

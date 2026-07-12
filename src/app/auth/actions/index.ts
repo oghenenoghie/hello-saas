@@ -15,6 +15,15 @@ async function siteUrl() {
   return `${proto}://${h.get("host")}`;
 }
 
+// Only allow same-origin relative paths as a post-login destination —
+// guards against an open redirect via a crafted `next` value.
+function sanitizeNext(raw: FormDataEntryValue | null): string {
+  if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//")) {
+    return "/onboarding";
+  }
+  return raw;
+}
+
 export type AuthActionState = { error: string | null; sent?: boolean };
 
 export async function signInWithMagicLink(
@@ -26,11 +35,12 @@ export async function signInWithMagicLink(
     return { error: "Enter a valid email address." };
   }
 
+  const next = sanitizeNext(formData.get("next"));
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data,
     options: {
-      emailRedirectTo: `${await siteUrl()}/auth/callback`,
+      emailRedirectTo: `${await siteUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
 
@@ -41,12 +51,13 @@ export async function signInWithMagicLink(
   return { error: null, sent: true };
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(formData: FormData) {
+  const next = sanitizeNext(formData.get("next"));
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${await siteUrl()}/auth/callback`,
+      redirectTo: `${await siteUrl()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
 

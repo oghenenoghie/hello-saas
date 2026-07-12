@@ -12,7 +12,13 @@ import {
 
 const initialState: AuthActionState = { error: null };
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export function AuthForm({
+  mode,
+  next,
+}: {
+  mode: "login" | "signup";
+  next?: string;
+}) {
   const [state, formAction, pending] = useActionState(
     signInWithMagicLink,
     initialState
@@ -29,6 +35,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   return (
     <div className="flex w-full max-w-sm flex-col gap-4">
       <form action={formAction} className="flex flex-col gap-3">
+        {next && <input type="hidden" name="next" value={next} />}
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email">Email</Label>
           <Input
@@ -58,6 +65,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </div>
 
       <form action={signInWithGoogle}>
+        {next && <input type="hidden" name="next" value={next} />}
         <Button type="submit" variant="outline" className="w-full">
           Continue with Google
         </Button>

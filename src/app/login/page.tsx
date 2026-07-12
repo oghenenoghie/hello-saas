@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const { next } = await searchParams;
+
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6">
       <div className="flex flex-col items-center gap-1 text-center">
@@ -15,7 +21,7 @@ export default function LoginPage() {
           </Link>
         </p>
       </div>
-      <AuthForm mode="login" />
+      <AuthForm mode="login" next={next} />
     </main>
   );
 }
