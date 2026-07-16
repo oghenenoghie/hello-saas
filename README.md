@@ -6,7 +6,7 @@ Helio is a production-grade reference implementation of a multi-tenant B2B SaaS 
 
 ## Status
 
-This repository is in early bootstrap. Project scaffolding, schema, and application code have not been created yet — see [Build State](#build-state) below for the current checklist. A Claude Code skill describing the full project context lives at [`.claude/skills/helio-saas-platform/SKILL.md`](.claude/skills/helio-saas-platform/SKILL.md) and should be consulted before generating any code for this project, to keep schema, conventions, and design tokens consistent across sessions.
+Phase 1 (Foundation) is implemented: the Next.js app scaffold, Helio design tokens, shadcn/ui primitives, Supabase auth wiring, migration 001, RLS policies, and the RLS test suite. What's not done yet is provisioning the actual Supabase/Stripe/Resend projects — see [Prerequisites](#prerequisites) and [Build State](#build-state) below for the current checklist. A Claude Code skill describing the full project context lives at [`.claude/skills/helio-saas-platform/SKILL.md`](.claude/skills/helio-saas-platform/SKILL.md) and should be consulted before generating any code for this project, to keep schema, conventions, and design tokens consistent across sessions.
 
 ## Stack
 
@@ -109,11 +109,11 @@ Typography: **Inter Tight** for headings, **Inter** for body copy, **JetBrains M
 Fresh contributors and fresh Claude Code sessions should read this section first to know where to resume, and update it at the end of every session.
 
 **Phase 1 — Foundation**
-- [ ] `create-next-app`, TypeScript strict, Tailwind + Helio tokens, shadcn/ui init
-- [ ] Supabase project, auth (magic link + Google)
-- [ ] Migration 001: orgs, memberships, invites, projects, audit_events
-- [ ] RLS policies + `has_org_role()` helper
-- [ ] `tests/rls.spec.ts` — cross-tenant isolation suite (do not skip)
+- [x] `create-next-app`, TypeScript strict, Tailwind + Helio tokens, shadcn/ui init
+- [x] Supabase auth code (magic link + Google OAuth, SSR client/server/admin/middleware) — wired but **not yet connected to a live project**; needs the credentials in [Prerequisites](#prerequisites)
+- [x] Migration 001: orgs, memberships, invites, projects, audit_events (`supabase/migrations/0001_init_schema.sql`)
+- [x] RLS policies + `has_org_role()` helper (`supabase/migrations/0002_rls_policies.sql`)
+- [x] `tests/rls.spec.ts` — cross-tenant isolation suite (do not skip). Written and passes typecheck/lint; **cannot run until a live Supabase project exists** (`npm run test:rls`)
 
 **Phase 2 — Tenancy & RBAC**
 - [ ] Onboarding: create org, become owner
